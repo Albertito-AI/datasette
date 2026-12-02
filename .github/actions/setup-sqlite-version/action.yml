@@ -25,7 +25,7 @@ runs:
   steps:
     - shell: bash
       run: mkdir -p "$RUNNER_TEMP/sqlite-versions/downloads"
-    - uses: actions/cache@v6
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ runner.temp }}/sqlite-versions/downloads
         key: setup-sqlite-version-${{ inputs.version }}-amalgamation-v1
