@@ -10,18 +10,30 @@ DESCRIPTION = (
 NAME = {"type": "string", "minLength": 1, "maxLength": 96}
 TEXT = {"type": "string", "maxLength": 500}
 ATTRIBUTION = {
-    "type": "object", "additionalProperties": False,
-    "properties": {key: TEXT for key in ["source", "source_url", "license", "license_url"]},
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        key: TEXT for key in ["source", "source_url", "license", "license_url"]
+    },
 }
 SCHEMA = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "properties": {
         "columns": {"type": "array", "minItems": 1, "maxItems": 64, "items": NAME},
-        "descriptions": {"type": "array", "maxItems": 64, "items": {
-            "type": "object", "properties": {"name": NAME, "description": TEXT},
-            "required": ["name", "description"], "additionalProperties": False,
-        }},
-        "site": ATTRIBUTION, "database": ATTRIBUTION, "table": ATTRIBUTION,
+        "descriptions": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+                "type": "object",
+                "properties": {"name": NAME, "description": TEXT},
+                "required": ["name", "description"],
+                "additionalProperties": False,
+            },
+        },
+        "site": ATTRIBUTION,
+        "database": ATTRIBUTION,
+        "table": ATTRIBUTION,
     },
     "required": ["columns", "descriptions"],
 }
@@ -55,10 +67,14 @@ def analyse(data: dict) -> dict:
         "missing_or_blank": missing,
         "duplicate_columns": sorted(k for k in columns if columns[k] > 1),
         "duplicate_descriptions": sorted(k for k in counts if counts[k] > 1),
-        "stale": [{"name": name, "possible_match": get_close_matches(name, missing, n=1)}
-                  for name in stale],
+        "stale": [
+            {"name": name, "possible_match": get_close_matches(name, missing, n=1)}
+            for name in stale
+        ],
         "attribution_fields": attribution,
-        "absent_at_all_levels": [key for key, levels in attribution.items() if not levels],
+        "absent_at_all_levels": [
+            key for key, levels in attribution.items() if not levels
+        ],
         "review": "Confirm each possible rename before editing columns. "
-                  "Attribution is optional. Check applicability and links separately.",
+        "Attribution is optional. Check applicability and links separately.",
     }

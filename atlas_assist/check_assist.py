@@ -1,4 +1,5 @@
 """Offline integration and boundary checks, with no credentials or model."""
+
 import contextlib
 from copy import deepcopy
 import hashlib
@@ -15,9 +16,11 @@ import domain
 def request(method, args=None, modern=True):
     params = dict(args or {})
     if modern:
-        params["_meta"] = {a.PREFIX + "protocolVersion": a.MODERN,
-                           a.PREFIX + "clientInfo": {"name": "fixture", "version": "1"},
-                           a.PREFIX + "clientCapabilities": {}}
+        params["_meta"] = {
+            a.PREFIX + "protocolVersion": a.MODERN,
+            a.PREFIX + "clientInfo": {"name": "fixture", "version": "1"},
+            a.PREFIX + "clientCapabilities": {},
+        }
     return {"id": 1, "jsonrpc": "2.0", "method": method, "params": params}
 
 
@@ -39,7 +42,13 @@ class InterfaceChecks(unittest.TestCase):
                 a.invoke("search", {"query": "sample", "limit": value})
 
     def test_strict_json(self):
-        for raw in (b'{"x": 1, "x": 2}', b'NaN', b'1e999', b'\xff', b' ' * a.LIMIT + b'1'):
+        for raw in (
+            b'{"x": 1, "x": 2}',
+            b"NaN",
+            b"1e999",
+            b"\xff",
+            b" " * a.LIMIT + b"1",
+        ):
             with self.assertRaises(ValueError):
                 a.parse(raw)
 
@@ -50,7 +59,7 @@ class InterfaceChecks(unittest.TestCase):
         for row in result["matches"]:
             raw = (a.ROOT / row["path"]).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), row["sha256"])
-            lines = raw.decode().split("\n")[row["first_line"] - 1:row["last_line"]]
+            lines = raw.decode().split("\n")[row["first_line"] - 1 : row["last_line"]]
             self.assertIn(row["excerpt"], "\n".join(lines).replace("\r", ""))
 
     def test_missing_and_unlisted_sources(self):
@@ -75,7 +84,10 @@ class InterfaceChecks(unittest.TestCase):
 
     def test_modern_stdio(self):
         server = a.Server()
-        self.assertIn(a.MODERN, server.reply(request("server/discover"))["result"]["supportedVersions"])
+        self.assertIn(
+            a.MODERN,
+            server.reply(request("server/discover"))["result"]["supportedVersions"],
+        )
         req = request("tools/list")
         self.assertEqual(server.reply(req)["result"]["tools"], a.describe())
         for m in ("server/discover", "tools/list"):
@@ -86,23 +98,43 @@ class InterfaceChecks(unittest.TestCase):
         req = request("tools/call", {"name": "analyse", "arguments": domain.EXAMPLE})
         result = server.reply(req)["result"]
         self.assertEqual(result["resultType"], "complete")
-        self.assertEqual(result["structuredContent"], a.invoke("analyse", domain.EXAMPLE))
-        self.assertTrue(server.reply(request("tools/call", {"name": "analyse",
-                                                            "arguments": []}))["result"]["isError"])
+        self.assertEqual(
+            result["structuredContent"], a.invoke("analyse", domain.EXAMPLE)
+        )
+        self.assertTrue(
+            server.reply(request("tools/call", {"name": "analyse", "arguments": []}))[
+                "result"
+            ]["isError"]
+        )
 
     def test_legacy_handshake(self):
         server = a.Server()
         list_req = request("tools/list", modern=False)
         self.assertIn("error", server.reply(list_req))
-        hello = request("initialize", {"protocolVersion": a.LEGACY, "capabilities": {},
-                                      "clientInfo": {"name": "fixture", "version": "1"}}, False)
+        hello = request(
+            "initialize",
+            {
+                "protocolVersion": a.LEGACY,
+                "capabilities": {},
+                "clientInfo": {"name": "fixture", "version": "1"},
+            },
+            False,
+        )
         self.assertEqual(server.reply(hello)["result"]["protocolVersion"], a.LEGACY)
-        self.assertIsNone(server.reply({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        self.assertIsNone(
+            server.reply({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        )
         self.assertEqual(server.reply(list_req)["result"]["tools"], a.describe())
 
     def test_recover_at_next_line(self):
         output = io.StringIO()
-        raw = b'{bad}\n' + b'x' * (a.LIMIT + 3) + b'\n' + a.dumps(request("tools/list")).encode() + b'\n'
+        raw = (
+            b"{bad}\n"
+            + b"x" * (a.LIMIT + 3)
+            + b"\n"
+            + a.dumps(request("tools/list")).encode()
+            + b"\n"
+        )
         with contextlib.redirect_stdout(output):
             a.serve(io.BytesIO(raw))
         first, second, last = map(json.loads, output.getvalue().splitlines())
