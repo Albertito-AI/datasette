@@ -1,0 +1,12 @@
+{
+  "project": "datasette",
+  "sources": [
+    "README.md",
+    "docs/getting_started.rst",
+    "docs/facets.rst",
+    "docs/csv_export.rst",
+    "docs/json_api.rst",
+    "docs/metadata.rst"
+  ],
+  "sample_query": "table metadata"
+}
