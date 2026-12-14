@@ -66,7 +66,8 @@ def check_depth(value, depth=0):
     if isinstance(value, (dict, list)):
         if depth >= 32:
             raise ValueError("JSON nesting exceeds 32 levels")
-        for item in value.values() if isinstance(value, dict) else value:
+        children = value.values() if isinstance(value, dict) else value
+        for item in children:
             check_depth(item, depth + 1)
 
 
@@ -179,10 +180,9 @@ def matching_rows(root, name, terms):
 
 
 def search(query, limit=4, *, root=ROOT, sources=None):
-    stop = {
-        "a", "an", "and", "are", "can", "do", "does", "for", "from", "how",
-        "i", "in", "is", "it", "of", "on", "or", "the", "to", "what", "where", "with",
-    }
+    stop = set(
+        "a an and are can do does for from how i in is it of on or the to what where with".split()
+    )
     terms = set(tokens(query)) - stop
     if not terms:
         raise ValueError("Include a subject or identifier")
@@ -274,7 +274,9 @@ class Server:
             return error(-32600, "Invalid request")
         method, params = request["method"], request.get("params", {})
         if "id" not in request:
-            if not isinstance(params, dict) or not isinstance(params.get("_meta", {}), dict):
+            if not isinstance(params, dict):
+                return None
+            if not isinstance(params.get("_meta", {}), dict):
                 return None
             if method == "notifications/initialized" and self.state == "starting":
                 self.state = "ready"
