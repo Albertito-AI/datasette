@@ -64,6 +64,7 @@ class InterfaceChecks(unittest.TestCase):
 
     def test_batch_equivalence_independence_and_freshness(self):
         from unittest.mock import patch
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             guide = root / "guide"
@@ -80,7 +81,9 @@ class InterfaceChecks(unittest.TestCase):
             self.assertEqual(actual[2], expected[2])
             guide.write_text("Test Straße\n\nbeta\n\ngamma é", encoding="utf-8")
             self.assertFalse(a.search_many(questions, **args)[0]["matches"])
-            self.assertEqual(a.search_many(["gamma"], **args), [a.search("gamma", **args)])
+            self.assertEqual(
+                a.search_many(["gamma"], **args), [a.search("gamma", **args)]
+            )
 
     def test_batch_limits_and_dense_fallback(self):
         for bad in ("alpha", [], ["x"] * 129, [None], ["x" * 401], ["the"]):
@@ -96,7 +99,9 @@ class InterfaceChecks(unittest.TestCase):
             args = {"root": root, "sources": ["guide"]}
             guide.write_bytes(b"topic\n\n" * (a._MAX_ROWS + 1))
             queries = ["topic", "missing"]
-            self.assertEqual(a.search_many(queries, **args), [a.search(q, **args) for q in queries])
+            self.assertEqual(
+                a.search_many(queries, **args), [a.search(q, **args) for q in queries]
+            )
             guide.write_text(("topic " + "界" * 840 + "\n\n") * 8, encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "4 MiB"):
                 a.search_many(["topic"] * 128, 8, **args)
@@ -111,7 +116,9 @@ class InterfaceChecks(unittest.TestCase):
                 a.search("indexsource", **args)
                 self.assertIs(a._current_index[1], a._PENDING)
             with a._BUILD_LOCK:
-                self.assertEqual(a.search("beta", **args)["matches"][0]["first_line"], 1)
+                self.assertEqual(
+                    a.search("beta", **args)["matches"][0]["first_line"], 1
+                )
                 self.assertIs(a._current_index[1], a._PENDING)
             expected = a.search("alpha privatequery", **args)
             snapshot = a._current_index[1]
@@ -135,11 +142,16 @@ class InterfaceChecks(unittest.TestCase):
     def test_index_preserves_source_order_and_normalised_scores(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name, text in (("left", "ZETA\r\nStraße\r\n"), ("right", "ALPHA\r\nStraße\r\n")):
+            for name, text in (
+                ("left", "ZETA\r\nStraße\r\n"),
+                ("right", "ALPHA\r\nStraße\r\n"),
+            ):
                 (root / name).write_bytes(text.encode("utf-8"))
             args = {"root": root, "sources": ["left", "right"]}
             expected = a.search("alpha zeta STRASSE", **args)
-            self.assertEqual([m["path"] for m in expected["matches"]], ["left", "right"])
+            self.assertEqual(
+                [m["path"] for m in expected["matches"]], ["left", "right"]
+            )
             a.search("missing", **args)
             self.assertEqual(a.search("alpha zeta STRASSE", **args), expected)
             args["sources"].reverse()
@@ -181,7 +193,9 @@ class InterfaceChecks(unittest.TestCase):
             for names in (["left", "right"], ["right", "left"]):
                 for _ in range(2):
                     hits = a.search("topic", 4, root=root, sources=names)["matches"]
-                    self.assertEqual([h["path"] for h in hits if h["excerpt"] == chunk], names)
+                    self.assertEqual(
+                        [h["path"] for h in hits if h["excerpt"] == chunk], names
+                    )
 
     def test_cached_path_replaced_by_link_is_unavailable(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -207,7 +221,9 @@ class InterfaceChecks(unittest.TestCase):
             path.write_bytes(b"x" * 850 + b"topic\r\n\nfirst\r\nsecond\r\n")
             for _ in range(2):
                 hits = a.search("topic first", **args)["matches"]
-                self.assertEqual([h["excerpt"] for h in hits], ["topic", "first\nsecond"])
+                self.assertEqual(
+                    [h["excerpt"] for h in hits], ["topic", "first\nsecond"]
+                )
             path.write_bytes(b"topic\n\n" * 1030)
             for _ in range(2):
                 hits = a.search("topic", 3, **args)["matches"]

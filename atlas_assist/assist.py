@@ -192,7 +192,9 @@ def _segments(text):
             or len(block) == 8
             or sum(map(len, block)) + len(line) > 850
         ):
-            yield index - len(block), index - 1, block_start, cursor - 1, "\n".join(block)
+            yield index - len(block), index - 1, block_start, cursor - 1, "\n".join(
+                block
+            )
             block = []
         if len(line) > 850:
             for start in range(0, len(line), 850):
@@ -225,7 +227,9 @@ _current_index = (None, None)
 
 
 def _term_key(word):
-    return hashlib.blake2b(word.encode("utf-8"), key=_INDEX_SECRET, digest_size=32).digest()
+    return hashlib.blake2b(
+        word.encode("utf-8"), key=_INDEX_SECRET, digest_size=32
+    ).digest()
 
 
 def _build_index(documents):
@@ -423,7 +427,9 @@ def _result(documents, unavailable, terms, best, missing):
     for (file_id, start, end, left, right), hits, score in best:
         name, digest, text = documents[file_id]
         excerpt = text[left:right]
-        if start != end or (excerpt.endswith("\r") and text[right : right + 1] in {"", "\n"}):
+        if start != end or (
+            excerpt.endswith("\r") and text[right : right + 1] in {"", "\n"}
+        ):
             excerpt = "\n".join(line.rstrip("\r") for line in excerpt.split("\n"))
         matches.append(
             {
