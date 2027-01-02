@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   test:
+    timeout-minutes: 60
     runs-on: ${{ matrix.platform }}
     continue-on-error: true
     strategy:
